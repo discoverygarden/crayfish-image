@@ -5,8 +5,8 @@ ARG COMPOSER_HOME=/home/composer
 
 FROM debian:12.15-slim AS base
 
-ARG CRAYFISH_COMPOSER_SPEC="^4.1"
-ARG SYN_COMPOSER_SPEC="^1"
+ARG CRAYFISH_COMPOSER_SPEC="dev-SEC-3109-symfony-7.4"
+ARG CRAYFISH_REPOSITORY="https://github.com/discoverygarden/Crayfish.git"
 
 ARG COMPOSER_UID=2000
 ARG WWW_DATA_UID=33
@@ -83,7 +83,7 @@ USER composer
 WORKDIR /opt/www
 
 RUN --mount=type=cache,target=/home/composer/cache,uid=$COMPOSER_UID \
-  composer create-project --no-dev --no-interaction -- "islandora/crayfish:${CRAYFISH_COMPOSER_SPEC}" crayfish
+  composer create-project --no-dev --no-interaction --repository="{\"type\":\"git\",\"url\":\"${CRAYFISH_REPOSITORY}\"}" -- "islandora/crayfish:${CRAYFISH_COMPOSER_SPEC}" crayfish
 
 WORKDIR crayfish
 
@@ -97,13 +97,11 @@ RUN \
   --mount=type=secret,id=composer-auth,target=/home/composer/auth.json,uid=$COMPOSER_UID \
   --mount=type=cache,target=/home/composer/cache,uid=$COMPOSER_UID \
   <<EOS
-# firebase/php-jwt 6.x is flagged by PKSA-y2cr-5h3j-g3ys (CVE-2025-45769) and
-# crayfish-commons-syn pins ^6.10; ignore until it supports 7.x.
+# Commons and Syn are resolved from the discoverygarden forks named in each
+# service's composer.json (Symfony 7.4, firebase/php-jwt 7.x), so no advisory
+# ignore and no lexik removal are needed.
 for i in "Homarus" "Houdini" "Hypercube"; do \
-  composer config --working-dir=$i --no-interaction audit.ignore PKSA-y2cr-5h3j-g3ys
-  composer require --working-dir=$i --no-update --no-interaction -- "discoverygarden/crayfish-commons-syn:${SYN_COMPOSER_SPEC}"
   composer install --working-dir=$i --no-dev --no-interaction
-  composer remove --working-dir=$i --no-interaction -- "lexik/jwt-authentication-bundle"
 done
 EOS
 

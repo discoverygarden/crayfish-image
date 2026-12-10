@@ -1,7 +1,5 @@
 ---
 security:
-    enable_authenticator_manager: true
-
     # https://symfony.com/doc/current/security.html#where-do-users-come-from-user-providers
     providers:
         users_in_memory:
@@ -14,8 +12,6 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
         main:
-            # To enable Syn, change anonymous to false and uncomment the lines further below
-            anonymous: false
             # Need stateless or it reloads the User based on a token.
             stateless: true
 
@@ -38,5 +34,7 @@ security:
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
+        # Reject requests without a valid token (the /healthz probe is served by Apache, not Symfony).
+        - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
