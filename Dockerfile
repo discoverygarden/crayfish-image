@@ -8,7 +8,7 @@ FROM debian:12.15-slim AS base
 # Exact versions so Renovate can bump them (a ^4.1 range silently held us on
 # 4.1.0 while 5.x shipped).
 # renovate: datasource=packagist depName=islandora/crayfish
-ARG CRAYFISH_VERSION=4.1.0
+ARG CRAYFISH_VERSION=5.0.2
 # renovate: datasource=packagist depName=discoverygarden/crayfish-commons-syn
 ARG SYN_VERSION=1.0.0
 
