@@ -5,8 +5,12 @@ ARG COMPOSER_HOME=/home/composer
 
 FROM debian:12.15-slim AS base
 
-ARG CRAYFISH_COMPOSER_SPEC="^4.1"
-ARG SYN_COMPOSER_SPEC="^1"
+# Exact versions so Renovate can bump them (a ^4.1 range silently held us on
+# 4.1.0 while 5.x shipped).
+# renovate: datasource=packagist depName=islandora/crayfish
+ARG CRAYFISH_VERSION=4.1.0
+# renovate: datasource=packagist depName=discoverygarden/crayfish-commons-syn
+ARG SYN_VERSION=1.0.0
 
 ARG COMPOSER_UID=2000
 ARG WWW_DATA_UID=33
@@ -35,8 +39,8 @@ EOS
 
 FROM base AS composer-install
 
-# composer install
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+# composer install (pinned image so Renovate tracks it)
+COPY --link --from=composer/composer:2.11.4-bin /composer /usr/local/bin/composer
 
 FROM composer-install AS general-configuration
 
@@ -83,7 +87,7 @@ USER composer
 WORKDIR /opt/www
 
 RUN --mount=type=cache,target=/home/composer/cache,uid=$COMPOSER_UID \
-  composer create-project --no-dev --no-interaction -- "islandora/crayfish:${CRAYFISH_COMPOSER_SPEC}" crayfish
+  composer create-project --no-dev --no-interaction -- "islandora/crayfish:${CRAYFISH_VERSION}" crayfish
 
 WORKDIR crayfish
 
@@ -101,7 +105,7 @@ RUN \
 # crayfish-commons-syn pins ^6.10; ignore until it supports 7.x.
 for i in "Homarus" "Houdini" "Hypercube"; do \
   composer config --working-dir=$i --no-interaction audit.ignore PKSA-y2cr-5h3j-g3ys
-  composer require --working-dir=$i --no-update --no-interaction -- "discoverygarden/crayfish-commons-syn:${SYN_COMPOSER_SPEC}"
+  composer require --working-dir=$i --no-update --no-interaction -- "discoverygarden/crayfish-commons-syn:${SYN_VERSION}"
   composer install --working-dir=$i --no-dev --no-interaction
   composer remove --working-dir=$i --no-interaction -- "lexik/jwt-authentication-bundle"
 done
